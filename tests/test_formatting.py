@@ -162,12 +162,12 @@ def test_render_requests_short_is_one_line_per_item():
     assert lines[1] == "- | 30.07.2026 | ESTW-1235 | - | Erlangen, Musterstraße 1 | -"
 
 
-def test_render_requests_default_includes_id_and_task_checklist():
+def test_render_requests_default_includes_task_checklist_but_not_id():
     items = flatten_requests(_LIST_REQUESTS_RESPONSE, workflows=_WORKFLOWS_RESPONSE, own_contact_id="installer-id")
 
     output = render_requests(items)
 
-    assert "_id: id-1267" in output
+    assert "_id" not in output
     assert "_schema" not in output
     assert "customer:" not in output
     assert "[x] Antragsprüfung" in output

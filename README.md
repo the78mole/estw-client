@@ -75,7 +75,7 @@ uv add estw-client
 | Befehl | Beschreibung |
 |---|---|
 | `login` | Einmalig einloggen (E-Mail/Passwort, kein Browser) und Token cachen. Noetig bevor irgendein anderer Befehl funktioniert. |
-| `requests [-s]` | Eigene Antraege ("Meine aktuellen Anträge") auflisten - ein Absatz pro Antrag mit Kopfzeile (Status, Datum, Vorgangsnummer, Anschlussnehmer, Titel/Adresse, Fortschritt als `erledigt/gesamt`) und darunter der Aufgaben-Checkliste (`[x]`/`[ ] Aufgabenname`) sowie der `_id`. `-s`/`--short` gibt nur die Kopfzeile aus, eine pro Zeile, ohne Checkliste (wirkt nicht auf `-j`). |
+| `requests [-s]` | Eigene Antraege ("Meine aktuellen Anträge") auflisten - ein Absatz pro Antrag mit Kopfzeile (Status, Datum, Vorgangsnummer, Anschlussnehmer, Titel/Adresse, Fortschritt als `erledigt/gesamt`) und darunter der Aufgaben-Checkliste (`[x]`/`[ ] Aufgabenname`). `-s`/`--short` gibt nur die Kopfzeile aus, eine pro Zeile, ohne Checkliste (wirkt nicht auf `-j`). |
 | `request ID` | Stammdaten eines einzelnen Antrags (Journey-Daten, Kunde, Adresse, ...). `ID` ist entweder die Vorgangsnummer wie im Portal (`ESTW-1234`) oder die Opportunity-UUID. |
 | `request ID -w` | Prozess-/Workflow-Status des Antrags (Pruefschritte, Status je Schritt). |
 | `documents` | Eigene Dokumente auflisten (hochgeladene + vom Netzbetreiber bereitgestellte), inkl. zeitlich begrenzter Download-URL je Dokument. |

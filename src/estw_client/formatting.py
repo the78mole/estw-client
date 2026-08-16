@@ -71,7 +71,6 @@ def _scalar(value: Any) -> str:
 # short paragraph with a task checklist (`short=False`), the same idea as
 # bayernwerk-client's `map.formatting.render_orders`.
 
-_REQUEST_HEADLINE_FIELDS = ("status", "_created_at", "opportunity_number", "_title", "anschlussnehmer", "customer")
 _DONE_TASK_STATUSES = ("COMPLETED", "SKIPPED")
 """Task-level status values that count as "done" for the progress fraction -
 confirmed against the portal frontend bundle (`status:"COMPLETED"` on a step);
@@ -183,14 +182,6 @@ def _render_request(item: dict[str, Any], *, short: bool = False) -> str:
     for task in item.get("tasks", []):
         mark = "x" if task["status"] in _DONE_TASK_STATUSES else " "
         lines.append(f"  [{mark}] {task['label']}")
-
-    rest = {
-        key: value
-        for key, value in item.items()
-        if key not in _REQUEST_HEADLINE_FIELDS and key not in ("_schema", "_org", "tasks", "progress")
-    }
-    if rest:
-        lines.append(format_dict(rest, indent=1))
     return "\n".join(lines)
 
 
