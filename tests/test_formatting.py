@@ -1,4 +1,4 @@
-from estw_client.formatting import format_dict, format_list, format_result
+from estw_client.formatting import flatten_requests, format_dict, format_list, format_result, render_requests
 
 
 def test_format_result_empty_list():
@@ -59,3 +59,71 @@ def test_format_dict_nested_dict_and_list():
     assert "[0]" in output and "[1]" in output
     assert "empty_dict: {}" in output
     assert "empty_list: []" in output
+
+
+_LIST_REQUESTS_RESPONSE = {
+    "groups": [
+        {
+            "group": "estw-1234",
+            "results": [
+                {
+                    "_id": "id-1267",
+                    "_schema": "opportunity",
+                    "_title": "Erlangen, Musterweg 1",
+                    "_created_at": "2026-08-10T20:35:16.680Z",
+                    "opportunity_number": "ESTW-1234",
+                }
+            ],
+        },
+        {
+            "group": "estw-1235",
+            "results": [
+                {
+                    "_id": "id-1186",
+                    "_schema": "opportunity",
+                    "_title": "Erlangen, Musterstraße 1",
+                    "_created_at": "2026-07-30T19:32:08.928Z",
+                    "opportunity_number": "ESTW-1235",
+                }
+            ],
+        },
+    ],
+    "includes": {"active_workflow": {"id-1267": {"status": "STARTED"}}},
+}
+
+
+def test_flatten_requests_merges_status_from_includes():
+    items = flatten_requests(_LIST_REQUESTS_RESPONSE)
+
+    assert [item["opportunity_number"] for item in items] == ["ESTW-1234", "ESTW-1235"]
+    assert items[0]["status"] == "STARTED"
+    assert items[1]["status"] is None
+
+
+def test_flatten_requests_handles_empty_response():
+    assert flatten_requests({}) == []
+
+
+def test_render_requests_empty():
+    assert render_requests([]) == "(leer)"
+
+
+def test_render_requests_short_is_one_line_per_item():
+    items = flatten_requests(_LIST_REQUESTS_RESPONSE)
+
+    output = render_requests(items, short=True)
+
+    lines = output.splitlines()
+    assert len(lines) == 2
+    assert lines[0] == "STARTED | 10.08.2026 | ESTW-1234 | Erlangen, Musterweg 1"
+    assert lines[1] == "- | 30.07.2026 | ESTW-1235 | Erlangen, Musterstraße 1"
+
+
+def test_render_requests_default_includes_id_but_not_schema():
+    items = flatten_requests(_LIST_REQUESTS_RESPONSE)
+
+    output = render_requests(items)
+
+    assert "_id: id-1267" in output
+    assert "_schema" not in output
+    assert "\n\n" in output  # blank line between requests, unlike short mode

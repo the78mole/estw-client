@@ -2,7 +2,9 @@
 
     estw login
     estw requests
+    estw requests -s
     estw -j requests
+    estw request ESTW-1234
     estw request 3f2a7c1e-0b4d-4e8a-9c6f-123456789abc
     estw documents
 
@@ -30,7 +32,7 @@ from estw_client.auth import login as cognito_login
 from estw_client.auth import refresh as cognito_refresh
 from estw_client.client import TOKEN_PATH, EstwClient
 from estw_client.exceptions import EstwClientError
-from estw_client.formatting import format_result
+from estw_client.formatting import flatten_requests, format_result, render_requests
 from estw_client.tokens import TokenSet, TokenStore
 
 
@@ -77,15 +79,21 @@ def cmd_login(args: argparse.Namespace) -> None:
 
 def cmd_requests(args: argparse.Namespace) -> None:
     with _client(args) as client:
-        _print(args, client.list_requests())
+        data = client.list_requests()
+
+    if args.json:
+        _print(args, data)
+    else:
+        print(render_requests(flatten_requests(data), short=args.short))
 
 
 def cmd_request(args: argparse.Namespace) -> None:
     with _client(args) as client:
+        opportunity_id = client.resolve_request_id(args.opportunity_id)
         if args.workflow:
-            _print(args, client.get_request_workflow(args.opportunity_id))
+            _print(args, client.get_request_workflow(opportunity_id))
         else:
-            _print(args, client.get_request(args.opportunity_id))
+            _print(args, client.get_request(opportunity_id))
 
 
 def cmd_documents(args: argparse.Namespace) -> None:
@@ -104,10 +112,20 @@ def build_parser() -> argparse.ArgumentParser:
 
     subparsers.add_parser("login", help="Einloggen und Token cachen").set_defaults(func=cmd_login)
 
-    subparsers.add_parser("requests", help="Eigene Antraege auflisten").set_defaults(func=cmd_requests)
+    p = subparsers.add_parser("requests", help="Eigene Antraege auflisten")
+    p.add_argument(
+        "-s",
+        "--short",
+        action="store_true",
+        help="Nur die Kopfzeile pro Antrag ausgeben (wirkt nur auf die Textausgabe, nicht auf -j/--json)",
+    )
+    p.set_defaults(func=cmd_requests)
 
     p = subparsers.add_parser("request", help="Einen einzelnen Antrag anzeigen")
-    p.add_argument("opportunity_id", help="Opportunity-ID (siehe 'estw requests')")
+    p.add_argument(
+        "opportunity_id",
+        help="Vorgangsnummer wie in der Web-Oberflaeche (z.B. ESTW-1234) oder Opportunity-UUID",
+    )
     p.add_argument("-w", "--workflow", action="store_true", help="Prozess-/Workflow-Status statt Stammdaten anzeigen")
     p.set_defaults(func=cmd_request)
 

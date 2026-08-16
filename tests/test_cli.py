@@ -21,6 +21,10 @@ class FakeClient:
     def list_requests(self):
         return self._data.get("requests", {})
 
+    def resolve_request_id(self, opportunity_number_or_id):
+        self.resolved_from = opportunity_number_or_id
+        return self._data.get("resolved_id", opportunity_number_or_id)
+
     def get_request(self, opportunity_id):
         self.requested_id = opportunity_id
         return self._data.get("request", {})
@@ -61,17 +65,48 @@ def test_build_parser_json_flag_before_command():
     assert args.opportunity_id == "42"
 
 
+_REQUESTS_RESPONSE = {
+    "groups": [
+        {
+            "group": "estw-1234",
+            "results": [
+                {
+                    "_id": "3f2a7c1e-0b4d-4e8a-9c6f-123456789abc",
+                    "_schema": "opportunity",
+                    "_title": "Erlangen, Musterweg 1",
+                    "_created_at": "2026-08-10T20:35:16.680Z",
+                    "opportunity_number": "ESTW-1234",
+                }
+            ],
+        }
+    ],
+    "includes": {"active_workflow": {"3f2a7c1e-0b4d-4e8a-9c6f-123456789abc": {"status": "STARTED"}}},
+}
+
+
 def test_cmd_requests_human_readable(fake_client, capsys):
-    fake_client(FakeClient(requests={"groups": [{"group": "estw-1", "count": 1}]}))
+    fake_client(FakeClient(requests=_REQUESTS_RESPONSE))
 
     exit_code = cli.main(["requests"])
 
     out = capsys.readouterr().out
     assert exit_code == 0
-    assert "estw-1" in out
+    assert "ESTW-1234" in out
+    assert "STARTED" in out
+    assert "Musterweg" in out
 
 
-def test_cmd_requests_json(fake_client, capsys):
+def test_cmd_requests_short_prints_one_line_per_request(fake_client, capsys):
+    fake_client(FakeClient(requests=_REQUESTS_RESPONSE))
+
+    cli.main(["requests", "-s"])
+
+    out = capsys.readouterr().out.strip()
+    assert len(out.splitlines()) == 1
+    assert "ESTW-1234" in out
+
+
+def test_cmd_requests_json_returns_raw_response(fake_client, capsys):
     fake_client(FakeClient(requests={"groups": []}))
 
     exit_code = cli.main(["-j", "requests"])
@@ -82,11 +117,12 @@ def test_cmd_requests_json(fake_client, capsys):
 
 
 def test_cmd_request_default_shows_entity(fake_client, capsys):
-    client = FakeClient(request={"entity": {"_id": "42"}})
+    client = FakeClient(request={"entity": {"_id": "42"}}, resolved_id="42")
     fake_client(client)
 
-    cli.main(["request", "42"])
+    cli.main(["request", "ESTW-1234"])
 
+    assert client.resolved_from == "ESTW-1234"
     assert client.requested_id == "42"
     assert "_id: 42" in capsys.readouterr().out
 

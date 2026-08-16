@@ -13,6 +13,7 @@ rather than hardcoding every possible schema.
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Self
@@ -147,12 +148,46 @@ class EstwClient:
         }
         return self.search_entities([{"slug": "opportunity"}], **params)
 
+    def resolve_request_id(self, opportunity_number_or_id: str) -> str:
+        """Accept either the entity UUID or the human-readable `opportunity_number`
+        shown in the web UI (e.g. `ESTW-1234`, the "Vorgangsnummer") and return the
+        UUID `get_request`/`get_request_workflow` need - those endpoints only accept
+        the UUID (confirmed: `opportunity_number` there 400s with a "must match
+        format uuid" error), so this resolves it via a one-off search first.
+        """
+        try:
+            uuid.UUID(opportunity_number_or_id)
+        except ValueError:
+            pass
+        else:
+            return opportunity_number_or_id
+
+        result = self.search_entities(
+            [{"slug": "opportunity"}],
+            filters=[{"term": {"opportunity_number.keyword": opportunity_number_or_id}}],
+            hydrate=False,
+            fields=["_id"],
+            size=1,
+            **{"from": 0},
+        )
+        hits = result.get("results", [])
+        if not hits:
+            raise ApiError(404, f"Kein Antrag mit Vorgangsnummer '{opportunity_number_or_id}' gefunden")
+        return hits[0]["_id"]
+
     def get_request(self, opportunity_id: str) -> Any:
-        """Full entity data (incl. `journey_data`, `customer` relation) for one request."""
+        """Full entity data (incl. `journey_data`, `customer` relation) for one request.
+
+        `opportunity_id` must be the UUID - pass through `resolve_request_id` first
+        if you only have the `opportunity_number` ("ESTW-1234").
+        """
         return self.get(f"/v2/portal/opportunities/{opportunity_id}")
 
     def get_request_workflow(self, opportunity_id: str) -> Any:
-        """The process/workflow steps ("Wir prüfen Ihren Antrag.", ...) for one request."""
+        """The process/workflow steps ("Wir prüfen Ihren Antrag.", ...) for one request.
+
+        `opportunity_id` must be the UUID - see `get_request`.
+        """
         return self.get(f"/v2/portal/entity/opportunity/{opportunity_id}/workflows/linearized")
 
     def list_request_workflows(self, opportunity_ids: list[str]) -> Any:

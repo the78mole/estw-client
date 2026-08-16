@@ -75,16 +75,17 @@ uv add estw-client
 | Befehl | Beschreibung |
 |---|---|
 | `login` | Einmalig einloggen (E-Mail/Passwort, kein Browser) und Token cachen. Noetig bevor irgendein anderer Befehl funktioniert. |
-| `requests` | Eigene Antraege ("Meine aktuellen Anträge") auflisten, gruppiert nach Vorgangsnummer. |
-| `request OPPORTUNITY_ID` | Stammdaten eines einzelnen Antrags (Journey-Daten, Kunde, Adresse, ...). |
-| `request OPPORTUNITY_ID -w` | Prozess-/Workflow-Status des Antrags (Pruefschritte, Status je Schritt). |
+| `requests [-s]` | Eigene Antraege ("Meine aktuellen Anträge") auflisten - ein Absatz pro Antrag mit Kopfzeile (Status, Datum, Vorgangsnummer, Titel/Adresse - wie im Portal), Rest eingerueckt darunter. `-s`/`--short` gibt nur die Kopfzeile aus, eine pro Zeile (wirkt nicht auf `-j`). |
+| `request ID` | Stammdaten eines einzelnen Antrags (Journey-Daten, Kunde, Adresse, ...). `ID` ist entweder die Vorgangsnummer wie im Portal (`ESTW-1234`) oder die Opportunity-UUID. |
+| `request ID -w` | Prozess-/Workflow-Status des Antrags (Pruefschritte, Status je Schritt). |
 | `documents` | Eigene Dokumente auflisten (hochgeladene + vom Netzbetreiber bereitgestellte), inkl. zeitlich begrenzter Download-URL je Dokument. |
 
 ```bash
 estw login
 estw requests
-estw -j requests   # JSON statt menschenlesbarer Ausgabe
-estw request 3f2a7c1e-0b4d-4e8a-9c6f-123456789abc -w
+estw requests -s   # nur Kopfzeile, eine pro Zeile
+estw -j requests   # JSON statt menschenlesbarer Ausgabe (unveraendertes API-Ergebnis)
+estw request ESTW-1234 -w
 estw documents
 ```
 

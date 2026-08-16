@@ -48,6 +48,41 @@ def test_list_documents_sends_expected_filters():
     assert body["filters"] == [{"terms": {"type.keyword": ["document"]}}]
 
 
+def test_resolve_request_id_passes_through_a_uuid():
+    client = EstwClient(_tokens())
+
+    resolved = client.resolve_request_id("3f2a7c1e-0b4d-4e8a-9c6f-123456789abc")
+
+    assert resolved == "3f2a7c1e-0b4d-4e8a-9c6f-123456789abc"
+
+
+@respx.mock
+def test_resolve_request_id_looks_up_opportunity_number():
+    route = respx.post(f"{DEFAULT_BASE_URL}/v2/portal/entity:search").mock(
+        return_value=httpx.Response(200, json={"results": [{"_id": "3f2a7c1e-0b4d-4e8a-9c6f-123456789abc"}]})
+    )
+    client = EstwClient(_tokens())
+
+    resolved = client.resolve_request_id("ESTW-1234")
+
+    assert resolved == "3f2a7c1e-0b4d-4e8a-9c6f-123456789abc"
+    import json
+
+    body = json.loads(route.calls.last.request.content)
+    assert body["filters"] == [{"term": {"opportunity_number.keyword": "ESTW-1234"}}]
+
+
+@respx.mock
+def test_resolve_request_id_raises_when_not_found():
+    respx.post(f"{DEFAULT_BASE_URL}/v2/portal/entity:search").mock(
+        return_value=httpx.Response(200, json={"results": []})
+    )
+    client = EstwClient(_tokens())
+
+    with pytest.raises(ApiError):
+        client.resolve_request_id("ESTW-9999")
+
+
 @respx.mock
 def test_get_request_builds_expected_path():
     respx.get(f"{DEFAULT_BASE_URL}/v2/portal/opportunities/42").mock(
