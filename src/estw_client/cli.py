@@ -81,10 +81,16 @@ def cmd_requests(args: argparse.Namespace) -> None:
     with _client(args) as client:
         data = client.list_requests()
 
-    if args.json:
-        _print(args, data)
-    else:
-        print(render_requests(flatten_requests(data), short=args.short))
+        if args.json:
+            _print(args, data)
+            return
+
+        ids = [item["_id"] for group in data.get("groups", []) for item in group.get("results", [])]
+        workflows = client.list_request_workflows(ids) if ids else None
+        own_contact_id = client.own_contact_id
+
+    items = flatten_requests(data, workflows=workflows, own_contact_id=own_contact_id)
+    print(render_requests(items, short=args.short))
 
 
 def cmd_request(args: argparse.Namespace) -> None:

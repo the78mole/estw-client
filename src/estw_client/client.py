@@ -20,6 +20,7 @@ from typing import Any, Self
 
 import httpx
 
+from estw_client._jwt import decode_jwt_payload
 from estw_client.exceptions import ApiError, AuthenticationError
 from estw_client.tokens import TokenSet, TokenStore
 
@@ -80,6 +81,17 @@ class EstwClient:
     @property
     def tokens(self) -> TokenSet:
         return self._tokens
+
+    @property
+    def own_contact_id(self) -> str | None:
+        """This account's own `contact` entity id (`custom:contact_entity_id` in the
+        id_token) - used to tell "me, the installer" apart from the actual customer
+        in a request's `customer` relation list (see `formatting.flatten_requests`).
+        """
+        try:
+            return decode_jwt_payload(self._tokens.access_token).get("custom:contact_entity_id")
+        except ValueError:
+            return None
 
     def _renew(self) -> None:
         if self._on_token_expired is None:
@@ -142,7 +154,7 @@ class EstwClient:
             "from": offset,
             "size": size,
             "hydrate": False,
-            "fields": ["_created_at", "_id", "_schema", "_title", "opportunity_number", "status"],
+            "fields": ["_created_at", "_id", "_schema", "_title", "opportunity_number", "status", "customer"],
             "include": ["active_workflow"],
             **body,
         }

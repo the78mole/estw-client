@@ -21,6 +21,14 @@ class FakeClient:
     def list_requests(self):
         return self._data.get("requests", {})
 
+    def list_request_workflows(self, opportunity_ids):
+        self.requested_workflow_ids = opportunity_ids
+        return self._data.get("workflows", {"results": []})
+
+    @property
+    def own_contact_id(self):
+        return self._data.get("own_contact_id")
+
     def resolve_request_id(self, opportunity_number_or_id):
         self.resolved_from = opportunity_number_or_id
         return self._data.get("resolved_id", opportunity_number_or_id)
@@ -76,6 +84,10 @@ _REQUESTS_RESPONSE = {
                     "_title": "Erlangen, Musterweg 1",
                     "_created_at": "2026-08-10T20:35:16.680Z",
                     "opportunity_number": "ESTW-1234",
+                    "customer": [
+                        {"id": "installer-id", "_title": "Daniel Glaser"},
+                        {"id": "customer-id", "_title": "Max Mustermann"},
+                    ],
                 }
             ],
         }
@@ -83,9 +95,25 @@ _REQUESTS_RESPONSE = {
     "includes": {"active_workflow": {"3f2a7c1e-0b4d-4e8a-9c6f-123456789abc": {"status": "STARTED"}}},
 }
 
+_WORKFLOWS_RESPONSE = {
+    "results": [
+        {
+            "entity_id": "3f2a7c1e-0b4d-4e8a-9c6f-123456789abc",
+            "portal_workflows": [
+                {
+                    "tasks": [
+                        {"name": "Pruefung", "status": "COMPLETED", "installer": {"label": "Antragsprüfung"}},
+                        {"name": "NVP", "status": "PENDING", "installer": {"label": "Netzverträglichkeitsprüfung"}},
+                    ]
+                }
+            ],
+        }
+    ]
+}
+
 
 def test_cmd_requests_human_readable(fake_client, capsys):
-    fake_client(FakeClient(requests=_REQUESTS_RESPONSE))
+    fake_client(FakeClient(requests=_REQUESTS_RESPONSE, workflows=_WORKFLOWS_RESPONSE, own_contact_id="installer-id"))
 
     exit_code = cli.main(["requests"])
 
@@ -94,16 +122,22 @@ def test_cmd_requests_human_readable(fake_client, capsys):
     assert "ESTW-1234" in out
     assert "STARTED" in out
     assert "Musterweg" in out
+    assert "Max Mustermann" in out
+    assert "1/2 erledigt" in out
+    assert "[x] Antragsprüfung" in out
+    assert "[ ] Netzverträglichkeitsprüfung" in out
 
 
 def test_cmd_requests_short_prints_one_line_per_request(fake_client, capsys):
-    fake_client(FakeClient(requests=_REQUESTS_RESPONSE))
+    fake_client(FakeClient(requests=_REQUESTS_RESPONSE, workflows=_WORKFLOWS_RESPONSE, own_contact_id="installer-id"))
 
     cli.main(["requests", "-s"])
 
     out = capsys.readouterr().out.strip()
     assert len(out.splitlines()) == 1
     assert "ESTW-1234" in out
+    assert "Max Mustermann" in out
+    assert "1/2 erledigt" in out
 
 
 def test_cmd_requests_json_returns_raw_response(fake_client, capsys):
