@@ -362,8 +362,8 @@ src/estw_client/
 
 ## 8. Ausblick: generischer Client `vnbportal`
 
-> Name noch offen: `vnbportal` oder `vnbclient` (beide genannt). Das Dokument verwendet
-> vorläufig `vnbportal`, auch für Config-Pfad und Umgebungsvariablen.
+> Name: `vnbportal` (entschieden 21.12.2026), auch für Config-Pfad, Cache und
+> Umgebungsvariablen.
 
 Idee (Daniel, 21.12.2026): ein Client für alle Netzbetreiber, die einzelnen Netzbetreiber
 als Module, z. B. `vnbportal -n estw -p e.8 -f data.json` (oder `-d '<json>'`).
