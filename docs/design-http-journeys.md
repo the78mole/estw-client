@@ -390,3 +390,56 @@ ist nur eine Eingabeform. Bestätigung und Ablage sind austauschbar. So wird `es
 später ohne Umbau das erste Plugin. Reihenfolge: erst Fertigmeldung/E8 hier im Dry-Run, dann
 `vnbportal` mit diesem Modul aufsetzen und Bayernwerk als zweites, sehr anderes Modul
 anbinden, um das Protokoll zu prüfen.
+
+### 8.1 Ablage als Option (Screenshots, PDF, Request-JSON)
+
+Die Ablage ist eine Kern-Funktion von `vnbportal`, kein Teil der Module. Eingeschaltet wird sie
+per Option, mit Zielordner:
+
+```
+vnbportal -n estw -p e.8 -f e8.yaml --capture ~/…/projects/<Projekt>/korrespondenz
+```
+
+(oder dauerhaft über `capture.dir` in der Konfiguration, siehe 8.2). Jedes Modul übergibt dem
+Kern nur „Artefakte“ (`screenshot(png)`, `summary(pdf)`, `request(json)`, `response(json)`).
+Den Dateinamen vergibt der Kern einheitlich:
+`YYYY-MM-DD_HH-mm_<nb>_<prozess>_<NN>[_<schritt>].<ext>`, `NN` fortlaufend je Lauf. So
+bekommen Browser-Module (Bayernwerk) die Screenshots je Seite und HTTP-Module (ESTW) Zusammenfassung
+und Request, über denselben Schalter. Tokens, Cookies und presigned URLs filtert der Kern vor dem
+Schreiben heraus.
+
+### 8.2 Konfiguration und Zugangsdaten
+
+Datei: `~/.config/vnbportal/config.yaml` (XDG, `$XDG_CONFIG_HOME` beachten). JSON wird
+ebenfalls gelesen (`config.json`). YAML ist der Standard, weil Kommentare möglich sind.
+
+```yaml
+capture:
+  dir: null              # Standard-Zielordner für --capture, null = aus
+vault:                   # optional, Vault-API (HashiCorp Vault oder OpenBao)
+  addr: https://vault.example.org
+  namespace: <namespace>
+  auth: token            # token (VAULT_TOKEN/BAO_TOKEN oder ~/.vault-token), approle, …
+operators:
+  estw:
+    username: installateur@example.org
+    password: vault:kv/netzportale/estw#password    # Verweis statt Klartext
+  bayernwerk:
+    username: installateur@example.org
+    password: vault:kv/netzportale/bayernwerk#password
+    profile_dir: ~/.cache/vnbportal/bayernwerk      # Browser-Profil (Cookies, Cloudflare)
+```
+
+Regeln:
+- Ein Wert `vault:<mount>/<pfad>#<feld>` wird beim Bedarf über die Vault-HTTP-API gelesen
+  (KV v2, z. B. mit `hvac`, das auch mit OpenBao funktioniert). `VAULT_ADDR`/`BAO_ADDR`,
+  `VAULT_NAMESPACE`/`BAO_NAMESPACE` und `VAULT_TOKEN`/`BAO_TOKEN` haben Vorrang vor der Datei.
+- Klartext-Passwörter in der Datei sind erlaubt, aber nur, wenn die Datei `0600` ist. Sonst
+  bricht der Client ab.
+- Umgebungsvariablen je Netzbetreiber (`VNBPORTAL_ESTW_PASSWORD`, …) überschreiben alles, für CI
+  und Einmal-Aufrufe. Die heutigen `ESTW_EMAIL`/`ESTW_PASSWORD` bleiben im estw-Modul als
+  Alias erhalten.
+- Gecachte Tokens und Sitzungen liegen getrennt von der Konfiguration unter
+  `~/.cache/vnbportal/<nb>/` (`0600`). In den Vault wird nichts zurückgeschrieben.
+- Secrets erscheinen nie in Ausgaben, Logs oder Ablage-Artefakten. `vnbportal config show`
+  zeigt Verweise und `***`.
