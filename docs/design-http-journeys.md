@@ -362,6 +362,9 @@ src/estw_client/
 
 ## 8. Ausblick: generischer Client `vnbportal`
 
+> Name noch offen: `vnbportal` oder `vnbclient` (beide genannt). Das Dokument verwendet
+> vorläufig `vnbportal`, auch für Config-Pfad und Umgebungsvariablen.
+
 Idee (Daniel, 21.12.2026): ein Client für alle Netzbetreiber, die einzelnen Netzbetreiber
 als Module, z. B. `vnbportal -n estw -p e.8 -f data.json` (oder `-d '<json>'`).
 
@@ -400,7 +403,9 @@ per Option, mit Zielordner:
 vnbportal -n estw -p e.8 -f e8.yaml --capture ~/…/projects/<Projekt>/korrespondenz
 ```
 
-(oder dauerhaft über `capture.dir` in der Konfiguration, siehe 8.2). Jedes Modul übergibt dem
+(oder dauerhaft über `capture.dir` in der Konfiguration, siehe 8.2, mit Platzhaltern wie
+`{date}`, `{nb}`, `{process}`, `{vorgang}`, z. B. `~/Kunden/{vorgang}/portal`). Ohne Option
+und ohne `capture.dir` wird nichts abgelegt. Jedes Modul übergibt dem
 Kern nur „Artefakte“ (`screenshot(png)`, `summary(pdf)`, `request(json)`, `response(json)`).
 Den Dateinamen vergibt der Kern einheitlich:
 `YYYY-MM-DD_HH-mm_<nb>_<prozess>_<NN>[_<schritt>].<ext>`, `NN` fortlaufend je Lauf. So
@@ -434,8 +439,8 @@ Regeln:
 - Ein Wert `vault:<mount>/<pfad>#<feld>` wird beim Bedarf über die Vault-HTTP-API gelesen
   (KV v2, z. B. mit `hvac`, das auch mit OpenBao funktioniert). `VAULT_ADDR`/`BAO_ADDR`,
   `VAULT_NAMESPACE`/`BAO_NAMESPACE` und `VAULT_TOKEN`/`BAO_TOKEN` haben Vorrang vor der Datei.
-- Klartext-Passwörter in der Datei sind erlaubt, aber nur, wenn die Datei `0600` ist. Sonst
-  bricht der Client ab.
+- Der Client prüft die Dateirechte. Ist die Datei nicht `0600`, gibt er eine Warnung aus. Enthält
+  sie dann Klartext-Passwörter, verweigert er den Start.
 - Umgebungsvariablen je Netzbetreiber (`VNBPORTAL_ESTW_PASSWORD`, …) überschreiben alles, für CI
   und Einmal-Aufrufe. Die heutigen `ESTW_EMAIL`/`ESTW_PASSWORD` bleiben im estw-Modul als
   Alias erhalten.
